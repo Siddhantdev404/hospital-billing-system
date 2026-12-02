@@ -19,9 +19,9 @@ Each member owns one folder. Do not edit another member's folder without telling
 
 | Member | Name | Owns | Main job |
 |---|---|---|---|
-| 1 (Project head) | [Name] | `sql/`, `docs/`, `config/` | Database design, SQL scripts, queries, reports SQL |
-| 2 | [Name] | `server.js`, `routes/` | Express API, validation, error handling |
-| 3 | [Name] | `public/` | Screens, forms, tables, search panels, reports page |
+| 1 | Siddhant Kerkar | `sql/`, `docs/`, `config/` | Database design, SQL scripts, queries, reports SQL |
+| 2 | Shaurya Naik | `server.js`, `routes/` | Express API, validation, error handling |
+| 3 | Vignesh Naik | `public/` | Screens, forms, tables, search panels, reports page |
 
 Shared by all: testing, screenshots, the final report and viva preparation.
 
