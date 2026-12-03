@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, formatMoney, paymentBadge, escapeHtml } from './ui.js';
+import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, formatMoney, paymentBadge, escapeHtml, setFormSaving, showTableLoading, clearTableLoading } from './ui.js';
 
 renderNav('bills');
 const main = document.getElementById('page-content');
@@ -17,7 +17,7 @@ main.innerHTML = `
   <section class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4"><div><p id="result-count" class="text-sm text-slate-600">Showing 0 bills</p><p id="summary-total" class="mt-1 font-semibold">Total amount: ₹0.00</p></div></div>
     <div class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">Bill</th><th class="p-3">Patient</th><th class="p-3">Doctor</th><th class="p-3">Appointment</th><th class="p-3">Total</th><th class="p-3">Payment</th><th class="p-3">Mode</th><th class="p-3">Actions</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty-state" class="hidden p-6 text-center text-slate-500">No records match your search.</p>
   </section>
-  <dialog id="view-modal" class="w-full max-w-2xl rounded-xl p-0 shadow-xl"><div class="p-6"><div class="mb-5 flex items-center justify-between"><h2 class="text-xl font-bold">Bill details</h2><button type="button" data-close-view class="rounded px-2 py-1 text-slate-500" aria-label="Close">✕</button></div><div id="view-content"></div><div class="mt-6 flex justify-end"><button type="button" data-close-view class="rounded-lg border border-slate-300 px-4 py-2">Close</button></div></div></dialog>
+  <dialog id="view-modal" class="w-full max-w-2xl rounded-xl p-0 shadow-xl"><div class="p-6"><div class="mb-5 flex items-center justify-between"><h2 class="text-xl font-bold">Bill details</h2><button type="button" data-close-view class="rounded px-2 py-1 text-slate-500" aria-label="Close">✕</button></div><div id="bill-receipt"><p class="receipt-brand">Hospital Appointment and Billing System</p><div id="view-content"></div></div><div class="no-print mt-6 flex justify-end gap-2"><button id="print-bill" type="button" class="rounded-lg border border-blue-300 px-4 py-2 font-semibold text-blue-800">Print bill</button><button type="button" data-close-view class="rounded-lg border border-slate-300 px-4 py-2">Close</button></div></div></dialog>
   <dialog id="pay-modal" class="w-full max-w-md rounded-xl p-0 shadow-xl"><form id="pay-form" class="p-6"><div class="mb-5 flex items-center justify-between"><h2 class="text-xl font-bold">Mark bill as paid</h2><button type="button" data-close-pay class="rounded px-2 py-1 text-slate-500" aria-label="Close">✕</button></div><input name="bill_id" type="hidden"><label class="block text-sm font-medium">Payment mode<select name="payment_mode" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Choose mode</option><option>Cash</option><option>Card</option><option>UPI</option></select></label><div class="mt-6 flex justify-end gap-2"><button type="button" data-close-pay class="rounded-lg border border-slate-300 px-4 py-2">Cancel</button><button class="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white" type="submit">Confirm payment</button></div></form></dialog>`;
 
 const filterForm = document.getElementById('filters');
@@ -32,8 +32,9 @@ function renderRows(records) {
 }
 
 async function loadBills() {
+  showTableLoading(rowsElement, 'Loading bills…');
   try { renderRows(await api.get('/api/bills', Object.fromEntries(new FormData(filterForm).entries()))); }
-  catch (error) { toast(error.message, 'error'); }
+  catch (error) { clearTableLoading(rowsElement); toast(error.message, 'error'); }
 }
 
 async function viewBill(id) {
@@ -47,6 +48,11 @@ async function viewBill(id) {
 
 document.querySelectorAll('[data-close-view]').forEach((button) => button.addEventListener('click', () => closeModal('view-modal')));
 document.querySelectorAll('[data-close-pay]').forEach((button) => button.addEventListener('click', () => closeModal('pay-modal')));
+document.getElementById('print-bill').addEventListener('click', () => {
+  document.body.classList.add('printing-bill');
+  window.addEventListener('afterprint', () => document.body.classList.remove('printing-bill'), { once: true });
+  window.print();
+});
 filterForm.addEventListener('submit', (event) => { event.preventDefault(); loadBills(); });
 document.getElementById('clear-filters').addEventListener('click', () => { filterForm.reset(); loadBills(); });
 
@@ -66,13 +72,19 @@ payForm.addEventListener('submit', async (event) => {
   const id = payForm.elements.bill_id.value;
   const mode = payForm.elements.payment_mode.value;
   if (!['Cash', 'Card', 'UPI'].includes(mode)) { toast('Choose Cash, Card or UPI', 'error'); return; }
+  setFormSaving(payForm, true);
   try { await api.put(`/api/bills/${id}/pay`, { payment_mode: mode }); closeModal('pay-modal'); toast('Bill marked as paid'); await loadBills(); }
   catch (error) { toast(error.message, 'error'); }
+  finally { setFormSaving(payForm, false); }
 });
 
 async function init() {
+  const query = new URLSearchParams(window.location.search);
+  for (const name of ['payment_status', 'payment_mode', 'patient', 'from', 'to', 'min_amount', 'max_amount']) {
+    if (query.has(name) && filterForm.elements[name]) filterForm.elements[name].value = query.get(name);
+  }
   await loadBills();
-  const billId = new URLSearchParams(window.location.search).get('bill');
+  const billId = query.get('bill');
   if (billId) await viewBill(billId);
 }
 init();

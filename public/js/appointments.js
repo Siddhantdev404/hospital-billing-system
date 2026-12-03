@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, formatTime, statusBadge, escapeHtml, clearFieldErrors, showFieldErrors } from './ui.js';
+import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, formatTime, statusBadge, escapeHtml, clearFieldErrors, showFieldErrors, setFormSaving, showTableLoading, clearTableLoading } from './ui.js';
 
 renderNav('appointments');
 const main = document.getElementById('page-content');
@@ -62,6 +62,8 @@ function updateDoctors(select, deptId, selectedId = '') {
 }
 
 function renderRows(records) {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   rowsElement.innerHTML = records.map((item) => {
     const actions = [];
     if (item.status === 'Scheduled') {
@@ -73,15 +75,17 @@ function renderRows(records) {
       if (item.bill_id) actions.push(`<a class="mr-2 text-blue-700 hover:underline" href="/pages/bills.html?bill=${encodeURIComponent(item.bill_id)}">View bill</a>`);
     }
     actions.push(`<button class="text-red-700 hover:underline" data-delete="${item.appointment_id}">Delete</button>`);
-    return `<tr class="border-t border-slate-100 hover:bg-slate-50"><td class="whitespace-nowrap p-3">${escapeHtml(formatDate(item.appointment_date))} ${escapeHtml(formatTime(item.time_slot))}</td><td class="p-3"><div class="font-medium">${escapeHtml(item.patient_name)}</div><div class="text-xs text-slate-500">${escapeHtml(item.patient_phone)}</div></td><td class="p-3">${escapeHtml(item.doctor_name)}<div class="text-xs text-slate-500">${escapeHtml(item.specialization)}</div></td><td class="p-3">${escapeHtml(item.dept_name)}</td><td class="p-3">${statusBadge(item.status)}</td><td class="p-3">${escapeHtml(item.reason || '—')}</td><td class="min-w-56 p-3">${actions.join(' ')}</td></tr>`;
+    const isToday = String(item.appointment_date).slice(0, 10) === today;
+    return `<tr class="border-t border-slate-100 hover:bg-slate-50${isToday ? ' is-today' : ''}"><td class="whitespace-nowrap p-3">${escapeHtml(formatDate(item.appointment_date))} ${escapeHtml(formatTime(item.time_slot))}</td><td class="p-3"><div class="font-medium">${escapeHtml(item.patient_name)}</div><div class="text-xs text-slate-500">${escapeHtml(item.patient_phone)}</div></td><td class="p-3">${escapeHtml(item.doctor_name)}<div class="text-xs text-slate-500">${escapeHtml(item.specialization)}</div></td><td class="p-3">${escapeHtml(item.dept_name)}</td><td class="p-3">${statusBadge(item.status)}</td><td class="p-3">${escapeHtml(item.reason || '—')}</td><td class="min-w-56 p-3">${actions.join(' ')}</td></tr>`;
   }).join('');
   document.getElementById('result-count').textContent = `Showing ${records.length} appointments`;
   document.getElementById('empty-state').classList.toggle('hidden', records.length > 0);
 }
 
 async function loadAppointments() {
+  showTableLoading(rowsElement, 'Loading appointments…');
   try { renderRows(await api.get('/api/appointments', Object.fromEntries(new FormData(filterForm).entries()))); }
-  catch (error) { toast(error.message, 'error'); }
+  catch (error) { clearTableLoading(rowsElement); toast(error.message, 'error'); }
 }
 
 function clearSlots(message = 'Choose a doctor and date to see available slots.') {
@@ -189,14 +193,23 @@ form.addEventListener('submit', async (event) => {
   if (!id && !body.patient_id) errors.patient_id = 'Choose a patient';
   if (!id && !body.doctor_id) errors.doctor_id = 'Choose a doctor';
   if (Object.keys(errors).length) { showFieldErrors(form, errors); return; }
+  setFormSaving(form, true);
   try {
     if (id) await api.put(`/api/appointments/${id}`, body); else await api.post('/api/appointments', body);
     closeModal('appointment-modal'); toast(id ? 'Appointment rescheduled' : 'Appointment booked'); await loadAppointments();
   } catch (error) { if (error.details) showFieldErrors(form, error.details); toast(error.message, 'error'); }
+  finally { setFormSaving(form, false); }
 });
 
 async function init() {
-  try { await loadLookups(); await loadAppointments(); }
+  try {
+    await loadLookups();
+    const query = new URLSearchParams(window.location.search);
+    for (const name of ['patient', 'dept_id', 'doctor_id', 'status', 'from', 'to']) {
+      if (query.has(name) && filterForm.elements[name]) filterForm.elements[name].value = query.get(name);
+    }
+    await loadAppointments();
+  }
   catch (error) { toast(error.message, 'error'); }
 }
 init();

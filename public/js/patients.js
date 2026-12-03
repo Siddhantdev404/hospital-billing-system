@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, escapeHtml, showFieldErrors, clearFieldErrors } from './ui.js';
+import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, escapeHtml, showFieldErrors, clearFieldErrors, setFormSaving, showTableLoading, clearTableLoading } from './ui.js';
 
 renderNav('patients');
 
@@ -70,8 +70,9 @@ function renderRows(records) {
 
 async function loadPatients() {
   const params = Object.fromEntries(new FormData(filterForm).entries());
+  showTableLoading(rowsElement, 'Loading patients…');
   try { renderRows(await api.get('/api/patients', params)); }
-  catch (error) { toast(error.message, 'error'); }
+  catch (error) { clearTableLoading(rowsElement); toast(error.message, 'error'); }
 }
 
 function patientValidation(body) {
@@ -126,13 +127,14 @@ form.addEventListener('submit', async (event) => {
   const errors = patientValidation(body);
   if (Object.keys(errors).length) { showFieldErrors(form, errors); return; }
   const id = form.elements.patient_id.value;
+  setFormSaving(form, true);
   try {
     if (id) await api.put(`/api/patients/${id}`, body); else await api.post('/api/patients', body);
     closeModal('record-modal'); toast(id ? 'Patient updated' : 'Patient added'); await loadPatients();
   } catch (error) {
     if (error.details) showFieldErrors(form, error.details);
     toast(error.message, 'error');
-  }
+  } finally { setFormSaving(form, false); }
 });
 
 loadPatients();

@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderNav, toast, formatDate, formatTime, formatMoney, escapeHtml } from './ui.js';
+import { renderNav, toast, formatDate, formatTime, formatMoney, escapeHtml, showTableLoading, clearTableLoading } from './ui.js';
 
 renderNav('reports');
 const main = document.getElementById('page-content');
@@ -95,8 +95,9 @@ function renderResults(result) {
 
 async function runReport() {
   const params = Object.fromEntries(new FormData(filterForm).entries());
+  showTableLoading(document.getElementById('result-rows'), 'Loading report…');
   try { renderResults(await api.get(`/api/reports/${currentReport}`, params)); }
-  catch (error) { toast(error.message, 'error'); }
+  catch (error) { clearTableLoading(document.getElementById('result-rows')); toast(error.message, 'error'); }
 }
 
 function csvCell(value) {

@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderNav, toast, formatDate, formatTime, formatMoney, statusBadge, escapeHtml } from './ui.js';
+import { renderNav, toast, formatDate, formatTime, formatMoney, statusBadge, escapeHtml, showTableLoading, clearTableLoading } from './ui.js';
 
 renderNav('dashboard');
 const main = document.getElementById('page-content');
@@ -12,18 +12,31 @@ const cardFields = [
 ];
 
 async function init() {
+  const upcomingRows = document.getElementById('upcoming-rows');
+  showTableLoading(upcomingRows, 'Loading dashboard…');
   try {
     const [report, appointments] = await Promise.all([
       api.get('/api/reports/dashboard'),
       api.get('/api/appointments', { status: 'Scheduled', sort: 'appointment_date', order: 'asc' })
     ]);
     const totals = report.data?.[0] || {};
-    document.getElementById('dashboard-cards').innerHTML = cardFields.map(([key,label,type]) => `<article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-sm text-slate-600">${escapeHtml(label)}</p><p class="mt-2 text-2xl font-bold">${escapeHtml(type === 'money' ? formatMoney(totals[key]) : new Intl.NumberFormat('en-IN').format(Number(totals[key]) || 0))}</p></article>`).join('');
+    const destinations = {
+      total_patients: '/pages/patients.html', total_doctors: '/pages/doctors.html', total_departments: '/pages/departments.html',
+      todays_appointments: '/pages/appointments.html?status=Scheduled', scheduled_appointments: '/pages/appointments.html?status=Scheduled',
+      pending_bills: '/pages/bills.html?payment_status=Pending', pending_amount: '/pages/bills.html?payment_status=Pending',
+      revenue_collected: '/pages/bills.html?payment_status=Paid'
+    };
+    document.getElementById('dashboard-cards').innerHTML = cardFields.map(([key,label,type]) => `<a href="${destinations[key]}" class="dashboard-card rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><span class="text-sm text-slate-600">${escapeHtml(label)}</span><span class="mt-2 block text-2xl font-bold">${escapeHtml(type === 'money' ? formatMoney(totals[key]) : new Intl.NumberFormat('en-IN').format(Number(totals[key]) || 0))}</span><span class="mt-3 block text-xs font-semibold text-blue-700">View details <span aria-hidden="true">→</span></span></a>`).join('');
     const upcoming = appointments.slice(0, 10);
     document.getElementById('upcoming-count').textContent = `Showing ${upcoming.length} of ${appointments.length} scheduled appointments`;
-    document.getElementById('upcoming-rows').innerHTML = upcoming.map((item) => `<tr class="border-t border-slate-100"><td class="whitespace-nowrap p-3">${escapeHtml(formatDate(item.appointment_date))} ${escapeHtml(formatTime(item.time_slot))}</td><td class="p-3">${escapeHtml(item.patient_name)}</td><td class="p-3">${escapeHtml(item.doctor_name)}</td><td class="p-3">${escapeHtml(item.dept_name)}</td><td class="p-3">${statusBadge(item.status)}</td></tr>`).join('');
+    const today = new Date();
+    const todayText = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    upcomingRows.innerHTML = upcoming.map((item) => {
+      const isToday = String(item.appointment_date).slice(0, 10) === todayText;
+      return `<tr class="border-t border-slate-100${isToday ? ' is-today' : ''}"><td class="whitespace-nowrap p-3">${escapeHtml(formatDate(item.appointment_date))} ${escapeHtml(formatTime(item.time_slot))}</td><td class="p-3">${escapeHtml(item.patient_name)}</td><td class="p-3">${escapeHtml(item.doctor_name)}</td><td class="p-3">${escapeHtml(item.dept_name)}</td><td class="p-3">${statusBadge(item.status)}</td></tr>`;
+    }).join('');
     document.getElementById('empty-upcoming').classList.toggle('hidden', upcoming.length > 0);
-  } catch (error) { toast(error.message, 'error'); }
+  } catch (error) { clearTableLoading(upcomingRows); toast(error.message, 'error'); }
 }
 
 init();

@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderNav, toast, confirmDialog, openModal, closeModal, escapeHtml, showFieldErrors, clearFieldErrors } from './ui.js';
+import { renderNav, toast, confirmDialog, openModal, closeModal, escapeHtml, showFieldErrors, clearFieldErrors, setFormSaving, showTableLoading, clearTableLoading } from './ui.js';
 
 renderNav('departments');
 const main = document.getElementById('page-content');
@@ -30,8 +30,9 @@ function renderRows(records) {
 }
 
 async function loadDepartments() {
+  showTableLoading(rowsElement, 'Loading departments…');
   try { renderRows(await api.get('/api/departments', Object.fromEntries(new FormData(filterForm).entries()))); }
-  catch (error) { toast(error.message, 'error'); }
+  catch (error) { clearTableLoading(rowsElement); toast(error.message, 'error'); }
 }
 
 function resetForm() { form.reset(); clearFieldErrors(form); document.getElementById('modal-title').textContent = 'Add department'; }
@@ -61,8 +62,10 @@ form.addEventListener('submit', async (event) => {
   if (body.location.length > 50) errors.location = 'Maximum 50 characters';
   if (Object.keys(errors).length) { showFieldErrors(form, errors); return; }
   const id = form.elements.dept_id.value;
+  setFormSaving(form, true);
   try { if (id) await api.put(`/api/departments/${id}`, body); else await api.post('/api/departments', body); closeModal('record-modal'); toast(id ? 'Department updated' : 'Department added'); await loadDepartments(); }
   catch (error) { if (error.details) showFieldErrors(form, error.details); toast(error.message, 'error'); }
+  finally { setFormSaving(form, false); }
 });
 
 loadDepartments();

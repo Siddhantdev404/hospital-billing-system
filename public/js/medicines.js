@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderNav, toast, confirmDialog, openModal, closeModal, formatMoney, escapeHtml, showFieldErrors, clearFieldErrors } from './ui.js';
+import { renderNav, toast, confirmDialog, openModal, closeModal, formatMoney, escapeHtml, showFieldErrors, clearFieldErrors, setFormSaving, showTableLoading, clearTableLoading } from './ui.js';
 
 renderNav('medicines');
 const main = document.getElementById('page-content');
@@ -32,8 +32,9 @@ function renderRows(records) {
 }
 
 async function loadMedicines() {
+  showTableLoading(rowsElement, 'Loading medicines…');
   try { renderRows(await api.get('/api/medicines', Object.fromEntries(new FormData(filterForm).entries()))); }
-  catch (error) { toast(error.message, 'error'); }
+  catch (error) { clearTableLoading(rowsElement); toast(error.message, 'error'); }
 }
 
 function resetForm() { form.reset(); clearFieldErrors(form); document.getElementById('modal-title').textContent = 'Add medicine'; }
@@ -63,8 +64,10 @@ form.addEventListener('submit', async (event) => {
   if (!form.elements.unit_price.value || !Number.isFinite(body.unit_price) || body.unit_price < 0 || body.unit_price > 99999.99) errors.unit_price = 'Enter a price from 0 to 99999.99';
   if (Object.keys(errors).length) { showFieldErrors(form, errors); return; }
   const id = form.elements.medicine_id.value;
+  setFormSaving(form, true);
   try { if (id) await api.put(`/api/medicines/${id}`, body); else await api.post('/api/medicines', body); closeModal('record-modal'); toast(id ? 'Medicine updated' : 'Medicine added'); await loadMedicines(); }
   catch (error) { if (error.details) showFieldErrors(form, error.details); toast(error.message, 'error'); }
+  finally { setFormSaving(form, false); }
 });
 
 loadMedicines();

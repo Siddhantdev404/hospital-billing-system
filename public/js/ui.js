@@ -98,8 +98,12 @@ export function confirmDialog(message) {
 export function openModal(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
-  if (modal instanceof HTMLDialogElement) modal.showModal();
-  else modal.hidden = false;
+  if (modal instanceof HTMLDialogElement) {
+    if (!modal.open) modal.showModal();
+  } else modal.hidden = false;
+  window.requestAnimationFrame(() => {
+    modal.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)')?.focus();
+  });
 }
 
 export function closeModal(id) {
@@ -107,6 +111,31 @@ export function closeModal(id) {
   if (!modal) return;
   if (modal instanceof HTMLDialogElement) modal.close();
   else modal.hidden = true;
+}
+
+export function setFormSaving(form, saving) {
+  const button = form.querySelector('[type="submit"]');
+  if (!button) return;
+  if (saving) {
+    if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Saving…';
+    form.setAttribute('aria-busy', 'true');
+  } else {
+    button.disabled = false;
+    button.textContent = button.dataset.idleLabel || button.textContent;
+    form.removeAttribute('aria-busy');
+  }
+}
+
+export function showTableLoading(tbody, message = 'Loading records…') {
+  if (!tbody) return;
+  const columnCount = tbody.closest('table')?.querySelectorAll('thead th').length || 1;
+  tbody.innerHTML = `<tr><td colspan="${columnCount}" class="p-8 text-center text-slate-500"><span class="spinner mx-auto mb-3" role="status" aria-label="Loading"></span>${escapeHtml(message)}</td></tr>`;
+}
+
+export function clearTableLoading(tbody) {
+  if (tbody) tbody.replaceChildren();
 }
 
 export function formatDate(value) {

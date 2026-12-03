@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, formatMoney, escapeHtml, showFieldErrors, clearFieldErrors } from './ui.js';
+import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, formatMoney, escapeHtml, showFieldErrors, clearFieldErrors, setFormSaving, showTableLoading, clearTableLoading } from './ui.js';
 
 renderNav('doctors');
 
@@ -52,8 +52,9 @@ function renderRows(records) {
 }
 
 async function loadDoctors() {
+  showTableLoading(rowsElement, 'Loading doctors…');
   try { renderRows(await api.get('/api/doctors', Object.fromEntries(new FormData(filterForm).entries()))); }
-  catch (error) { toast(error.message, 'error'); }
+  catch (error) { clearTableLoading(rowsElement); toast(error.message, 'error'); }
 }
 
 function doctorValidation(body) {
@@ -104,8 +105,10 @@ form.addEventListener('submit', async (event) => {
   if (Object.keys(errors).length) { showFieldErrors(form, errors); return; }
   body.dept_id = Number(body.dept_id); body.consultation_fee = Number(body.consultation_fee); body.email ||= null; body.joining_date ||= null;
   const id = form.elements.doctor_id.value;
+  setFormSaving(form, true);
   try { if (id) await api.put(`/api/doctors/${id}`, body); else await api.post('/api/doctors', body); closeModal('record-modal'); toast(id ? 'Doctor updated' : 'Doctor added'); await loadDoctors(); }
   catch (error) { if (error.details) showFieldErrors(form, error.details); toast(error.message, 'error'); }
+  finally { setFormSaving(form, false); }
 });
 
 async function init() {

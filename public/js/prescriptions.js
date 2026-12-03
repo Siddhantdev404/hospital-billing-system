@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, formatMoney, escapeHtml, showFieldErrors, clearFieldErrors } from './ui.js';
+import { renderNav, toast, confirmDialog, openModal, closeModal, formatDate, formatMoney, escapeHtml, showFieldErrors, clearFieldErrors, setFormSaving, showTableLoading, clearTableLoading } from './ui.js';
 
 renderNav('prescriptions');
 const main = document.getElementById('page-content');
@@ -37,8 +37,9 @@ function renderRows(records) {
 }
 
 async function loadPrescriptions() {
+  showTableLoading(rowsElement, 'Loading prescriptions…');
   try { renderRows(await api.get('/api/prescriptions', Object.fromEntries(new FormData(filterForm).entries()))); }
-  catch (error) { toast(error.message, 'error'); }
+  catch (error) { clearTableLoading(rowsElement); toast(error.message, 'error'); }
 }
 
 function fillAppointmentOptions(selected = '') {
@@ -166,13 +167,14 @@ form.addEventListener('submit', async (event) => {
   if (Object.keys(errors).length) { showFieldErrors(form, errors); return; }
   const body = { diagnosis: form.elements.diagnosis.value.trim(), items };
   if (!id) body.appointment_id = Number(form.elements.appointment_id.value);
+  setFormSaving(form, true);
   try {
     if (id) await api.put(`/api/prescriptions/${id}`, body); else await api.post('/api/prescriptions', body);
     closeModal('prescription-modal'); toast(id ? 'Prescription updated' : 'Prescription created'); await loadPrescriptions();
   } catch (error) {
     if (error.details) { document.getElementById('form-error').textContent = Object.values(error.details).join(' '); showFieldErrors(form, error.details); }
     toast(error.message, 'error');
-  }
+  } finally { setFormSaving(form, false); }
 });
 
 async function init() {
