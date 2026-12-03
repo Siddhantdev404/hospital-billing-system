@@ -1,4 +1,4 @@
-# Hospital Appointment and Billing System
+# MedAxis — Hospital Appointment and Billing System
 
 A college Database Systems project for managing hospital departments, doctors, patients, medicines, appointments, prescriptions and bills. It uses a readable Express API, a MariaDB schema with foreign keys and constraints, and a responsive plain HTML/CSS/JavaScript interface.
 
@@ -23,27 +23,27 @@ A college Database Systems project for managing hospital departments, doctors, p
 
 ### 1. Install prerequisites
 
-Install Git, Node.js 18+, and XAMPP. Start **MySQL** in the XAMPP Control Panel. Apache is only needed if you want to use phpMyAdmin. The default database port is 3306.
+Install Git, Node.js 18+, and XAMPP with MariaDB. Start **MySQL** in the XAMPP Control Panel. Apache is only needed for phpMyAdmin. The default database port is 3306. Export and restore were verified with MariaDB 10.11.16.
 
 ### 2. Clone and install
 
 ```powershell
 git clone https://github.com/Siddhantdev404/hospital-billing-system.git
 cd hospital-billing-system
-npm ci
+npm.cmd ci
 ```
 
 If you already have the project folder, use `git pull` on your team's shared branch instead of cloning it again.
 
 ### 3. Configure the local database connection
 
-Create your own `.env` from the example. `.env` is ignored by Git; never commit or share it.
+If you are setting up a fresh checkout, copy `.env.example` to `.env`. Git ignores your local `.env`.
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Open `.env` and set your local MariaDB values. For the default XAMPP root account, leave `DB_PASSWORD` empty:
+Open `.env` and set your local MariaDB values. Leave `DB_PASSWORD` empty only if your local account has no password.
 
 ```ini
 DB_HOST=127.0.0.1
@@ -56,56 +56,42 @@ PORT=3000
 
 If your XAMPP installation is not under `C:\xampp`, replace that path in the commands below with your installation path.
 
-### 4. Create and seed the database
+### 4. Import the MedAxis database backup
 
-> **Reset warning:** `schema.sql` drops the existing `hospital_db` before creating it. Back up any data you need before running it.
+The setup backup creates `hospital_db` and includes the eight tables, their constraints, fictional sample records, and the `Cardiology_Doctors` view. MariaDB on Windows displays the view name as `cardiology_doctors`. [Database backup](sql/hospital_db_backup.sql)
 
-Run these commands from the repository root in PowerShell:
+Import on a local MariaDB instance where `hospital_db` is absent. If you already have a working `hospital_db`, keep it and skip the import. Use a separate MariaDB instance to try the backup alongside an existing database.
 
-```powershell
-& "C:\xampp\mysql\bin\mysql.exe" -u root -e "source sql/schema.sql"
-& "C:\xampp\mysql\bin\mysql.exe" -u root -e "source sql/seed.sql"
-& "C:\xampp\mysql\bin\mysql.exe" -u root -t -e "source sql/verify.sql"
-```
+Run these commands from the repository root in PowerShell. Set the port and user to match your installation. If the account has a password, append `--password` to `$mysqlArgs` and enter the password at each prompt.
 
-The verification output should show 6 departments, 15 doctors, 25 patients, 20 medicines, 40 appointments, 20 prescriptions, 50 prescription items and 26 bills. The three consistency checks should be zero. Optional views, routines and triggers can be added after seeding:
+Use a MariaDB client that supports the dump's sandbox command, such as the client bundled with MariaDB 10.11.16. If an older XAMPP client reports `Unknown command '\-'`, set `$mysql` to the path of a supported `mariadb.exe` or `mysql.exe` and retry on a fresh database. [MariaDB dump compatibility](https://mariadb.com/docs/server/clients-and-utilities/backup-restore-and-import-clients/mariadb-dump)
 
 ```powershell
-& "C:\xampp\mysql\bin\mysql.exe" -u root -e "source sql/routines.sql"
+$mysql = 'C:\xampp\mysql\bin\mysql.exe'
+$mysqlArgs = @('--protocol=TCP', '--host=127.0.0.1', '--port=3306', '--user=root')
+& $mysql @mysqlArgs --abort-source-on-error -e "source sql/hospital_db_backup.sql"
+if ($LASTEXITCODE -ne 0) { throw 'Database import failed. Check the MariaDB output above.' }
+& $mysql @mysqlArgs --table -e "source sql/verify.sql"
+& $mysql @mysqlArgs --table --database=hospital_db -e "SELECT COUNT(*) AS cardiology_doctors FROM Cardiology_Doctors"
 ```
 
-Load routines only after `schema.sql` and `seed.sql`. A schema reset removes them.
+The backup contains 6 departments, 15 doctors, 25 patients, 20 medicines, 39 appointments, 20 prescriptions, 50 prescription items, and 26 bills. It captures the current database, which has one fewer appointment than the original seed. The three consistency checks should report zero and the Cardiology view should return three doctors.
 
-### 5. Build styles and start the app
+The course SQL files remain available for database exercises. For a manual build on a disposable instance, load `schema.sql` and then `seed.sql`. `schema.sql` drops any existing `hospital_db`. Use `routines.sql` after seeding if you need the optional routines and triggers for the lab.
+
+### 5. Start the app
 
 ```powershell
-npm run build:css
-npm run dev
+npm.cmd start
 ```
 
-Open [http://localhost:3000](http://localhost:3000). For a normal run without file watching, use `npm start`. Check database connectivity at [http://localhost:3000/api/health](http://localhost:3000/api/health).
+Open the app and confirm that the health endpoint reports `status: ok` and `database: hospital_db`. For development with file watching, run `npm.cmd run dev`. [MedAxis](http://localhost:3000) · [Database health](http://localhost:3000/api/health)
 
-Rebuild CSS after adding or changing Tailwind class names in HTML or JavaScript:
+The repository includes the compiled Tailwind stylesheet. Rebuild it after changing Tailwind classes in HTML or JavaScript.
 
 ```powershell
-npm run build:css
+npm.cmd run build:css
 ```
-
-### 6. Load the lab database backup
-
-The repository backup is `docs/hospital_db_backup.sql`. It contains the seeded database, including routines and triggers when loaded by the project owner. To restore it, use a disposable/local database because the dump includes `DROP`/`CREATE` statements:
-
-```powershell
-& "C:\xampp\mysql\bin\mysql.exe" -u root -e "source docs/hospital_db_backup.sql"
-```
-
-To make a new lab backup after loading schema, seed and routines:
-
-```powershell
-& "C:\xampp\mysql\bin\mysqldump.exe" -u root --routines --triggers --result-file=docs/hospital_db_backup.sql hospital_db
-```
-
-Add `-p` to the MySQL commands if your root account has a password; enter it when prompted. Do not put database passwords in command history, project files, screenshots or Git.
 
 ## Project map
 
@@ -122,8 +108,9 @@ sql/schema.sql                database tables and constraints
 sql/seed.sql                  sample data
 sql/queries.sql               SQL learning/query examples
 sql/routines.sql              optional procedures, functions, triggers and view
+sql/hospital_db_backup.sql    MedAxis setup backup with sample data and Cardiology_Doctors
 docs/API_CONTRACT.md          endpoint, field and screen contract
-docs/EXECUTION_GUIDE.md       project phases and team workflow
+docs/EXECUTION_GUIDE.md       team workflow and submission demo
 docs/test-report.md           API/static verification results
 ```
 
@@ -167,7 +154,7 @@ Keep API paths, row fields, validation and behavior aligned with `docs/API_CONTR
 
 ## Troubleshooting
 
-- **`Unknown database 'hospital_db'`:** start MySQL and load `schema.sql`, then `seed.sql`.
+- **`Unknown database 'hospital_db'`** Confirm the database name and port in `.env`, then follow the backup import step for a fresh instance.
 - **Access denied:** set the correct local `DB_USER`/`DB_PASSWORD` in `.env`.
 - **Connection refused:** confirm MySQL is running and `DB_PORT` matches XAMPP.
 - **Port 3000 is in use:** stop the other local process or change `PORT` in `.env`.
@@ -176,4 +163,4 @@ Keep API paths, row fields, validation and behavior aligned with `docs/API_CONTR
 
 ## Project documentation
 
-Start with `docs/EXECUTION_GUIDE.md` for the phase plan and `docs/API_CONTRACT.md` for exact endpoints and UI behavior. `docs/test-report.md` records the completed quality checks.
+The execution guide covers the team workflow, report evidence, and viva demo. The API contract specifies endpoints and UI behavior. The test report records the completed quality checks. [Execution guide](docs/EXECUTION_GUIDE.md) · [API contract](docs/API_CONTRACT.md) · [Test report](docs/test-report.md)
