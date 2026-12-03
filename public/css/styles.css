@@ -1,0 +1,169 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --clinic-ink: #142b3c;
+  --clinic-line: #dce6ef;
+  --clinic-accent: #1674b8;
+}
+
+body {
+  min-width: 320px;
+  color: var(--clinic-ink);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(219 238 254 / 62%), transparent 38rem),
+    #f4f7fb;
+}
+
+#nav-container nav {
+  position: sticky;
+  z-index: 30;
+  top: 0;
+  border-color: rgb(214 226 237 / 85%);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 8px 24px -22px rgb(19 49 72 / 45%);
+  backdrop-filter: blur(14px);
+}
+
+#nav-container nav > div > a:first-child {
+  letter-spacing: -0.035em;
+}
+
+header h1 {
+  color: #142b3c;
+  letter-spacing: -0.04em;
+}
+
+#page-content section.rounded-xl {
+  border-color: var(--clinic-line);
+  box-shadow: 0 14px 38px -30px rgb(15 42 66 / 40%);
+}
+
+#page-content input,
+#page-content select,
+#page-content textarea {
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+#page-content input:focus,
+#page-content select:focus,
+#page-content textarea:focus {
+  border-color: var(--clinic-accent);
+  outline: 0;
+  box-shadow: 0 0 0 3px rgb(22 116 184 / 14%);
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  transition: filter 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgb(22 116 184 / 40%);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+#page-content table thead {
+  color: #29475e;
+  background: #f0f6fb;
+}
+
+#page-content table th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+#page-content table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+dialog {
+  max-height: min(90vh, 56rem);
+  overflow-y: auto;
+  border: 1px solid var(--clinic-line);
+  color: var(--clinic-ink);
+}
+
+dialog::backdrop {
+  background: rgb(12 31 47 / 54%);
+  backdrop-filter: blur(3px);
+}
+
+.app-confirm-dialog {
+  border: 0;
+  max-width: calc(100vw - 2rem);
+}
+
+.spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid #cbd5e1;
+  border-top-color: var(--clinic-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  header {
+    padding-top: 1.5rem !important;
+    padding-bottom: 1.5rem !important;
+  }
+
+  #page-content table th,
+  #page-content table td {
+    padding-right: 0.7rem;
+    padding-left: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  nav,
+  .no-print,
+  #toast-container,
+  dialog::backdrop {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}

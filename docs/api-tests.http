@@ -1,0 +1,377 @@
+### API health
+GET http://localhost:3000/api/health
+
+### Departments: list
+GET http://localhost:3000/api/departments
+
+### Departments: search
+GET http://localhost:3000/api/departments?search=Cardio
+
+### Departments: get existing
+GET http://localhost:3000/api/departments/1
+
+### Departments: get missing (expect 404)
+GET http://localhost:3000/api/departments/999999
+
+### Departments: create valid (expect 201)
+POST http://localhost:3000/api/departments
+Content-Type: application/json
+
+{"dept_name":"Test API Department","location":"Block Z"}
+
+### Departments: create invalid (expect 400)
+POST http://localhost:3000/api/departments
+Content-Type: application/json
+
+{"dept_name":""}
+
+### Departments: duplicate name (expect 409)
+POST http://localhost:3000/api/departments
+Content-Type: application/json
+
+{"dept_name":"Cardiology","location":"Block A"}
+
+### Departments: update
+PUT http://localhost:3000/api/departments/1
+Content-Type: application/json
+
+{"dept_name":"Cardiology","location":"Block A, Floor 2"}
+
+### Departments: delete blocked by doctors (expect 409)
+DELETE http://localhost:3000/api/departments/1
+
+### Doctors: list
+GET http://localhost:3000/api/doctors
+
+### Doctors: filters combine
+GET http://localhost:3000/api/doctors?dept_id=1&min_fee=1000
+
+### Doctors: get existing
+GET http://localhost:3000/api/doctors/1
+
+### Doctors: get missing (expect 404)
+GET http://localhost:3000/api/doctors/999999
+
+### Doctors: available slots
+GET http://localhost:3000/api/doctors/1/slots?date=2026-12-08
+
+### Doctors: invalid slot date (expect 400)
+GET http://localhost:3000/api/doctors/1/slots?date=2026-02-30
+
+### Doctors: create valid (expect 201)
+POST http://localhost:3000/api/doctors
+Content-Type: application/json
+
+{"doctor_name":"Dr. API Test","specialization":"General Physician","phone":"9999999998","email":"api.test.doctor@example.in","dept_id":1,"consultation_fee":1000,"joining_date":"2026-12-01"}
+
+### Doctors: create invalid (expect 400)
+POST http://localhost:3000/api/doctors
+Content-Type: application/json
+
+{"doctor_name":"Invalid","specialization":"General","phone":"123","dept_id":1,"consultation_fee":0}
+
+### Doctors: duplicate phone (expect 409)
+POST http://localhost:3000/api/doctors
+Content-Type: application/json
+
+{"doctor_name":"Duplicate Phone","specialization":"General Physician","phone":"9822010001","dept_id":1,"consultation_fee":1000}
+
+### Doctors: update
+PUT http://localhost:3000/api/doctors/1
+Content-Type: application/json
+
+{"doctor_name":"Dr. Rajesh Menon","specialization":"Cardiologist","phone":"9822010001","email":"rajesh.menon@cityhospital.in","dept_id":1,"consultation_fee":1500,"joining_date":"2014-06-10"}
+
+### Doctors: delete blocked by appointments (expect 409)
+DELETE http://localhost:3000/api/doctors/1
+
+### Patients: list
+GET http://localhost:3000/api/patients
+
+### Patients: filters combine
+GET http://localhost:3000/api/patients?gender=Female&blood_group=O%2B
+
+### Patients: get existing
+GET http://localhost:3000/api/patients/1
+
+### Patients: get missing (expect 404)
+GET http://localhost:3000/api/patients/999999
+
+### Patients: create valid (expect 201)
+POST http://localhost:3000/api/patients
+Content-Type: application/json
+
+{"patient_name":"API Test Patient","gender":"Other","dob":"1990-01-01","phone":"9999999997","address":"Pune","blood_group":"O+"}
+
+### Patients: create invalid (expect 400)
+POST http://localhost:3000/api/patients
+Content-Type: application/json
+
+{"patient_name":"Invalid","gender":"Unknown","dob":"2026-02-30","phone":"123"}
+
+### Patients: duplicate phone (expect 409)
+POST http://localhost:3000/api/patients
+Content-Type: application/json
+
+{"patient_name":"Duplicate Phone","gender":"Male","dob":"1990-01-01","phone":"9765020001"}
+
+### Patients: update
+PUT http://localhost:3000/api/patients/1
+Content-Type: application/json
+
+{"patient_name":"Rahul Sharma","gender":"Male","dob":"1988-04-12","phone":"9765020001","address":"Kothrud, Pune","blood_group":"B+"}
+
+### Patients: delete blocked by appointments (expect 409)
+DELETE http://localhost:3000/api/patients/1
+
+### Medicines: list
+GET http://localhost:3000/api/medicines
+
+### Medicines: filters combine
+GET http://localhost:3000/api/medicines?min_price=5&max_price=25
+
+### Medicines: get existing
+GET http://localhost:3000/api/medicines/1
+
+### Medicines: get missing (expect 404)
+GET http://localhost:3000/api/medicines/999999
+
+### Medicines: create valid (expect 201)
+POST http://localhost:3000/api/medicines
+Content-Type: application/json
+
+{"medicine_name":"API Test Vitamin","unit_price":12.5}
+
+### Medicines: create invalid (expect 400)
+POST http://localhost:3000/api/medicines
+Content-Type: application/json
+
+{"medicine_name":"","unit_price":-1}
+
+### Medicines: duplicate name (expect 409)
+POST http://localhost:3000/api/medicines
+Content-Type: application/json
+
+{"medicine_name":"Paracetamol 500mg","unit_price":2.5}
+
+### Medicines: update
+PUT http://localhost:3000/api/medicines/1
+Content-Type: application/json
+
+{"medicine_name":"Paracetamol 500mg","unit_price":2.5}
+
+### Medicines: delete blocked by prescription item (expect 409)
+DELETE http://localhost:3000/api/medicines/1
+
+### Appointments: list with multiple filters
+GET http://localhost:3000/api/appointments?patient=an&status=Completed&from=2026-10-01&to=2026-11-30
+
+### Appointments: list Scheduled
+GET http://localhost:3000/api/appointments?status=Scheduled&sort=appointment_date&order=asc
+
+### Appointments: book a valid appointment (expect 201)
+# @name bookP3
+POST http://localhost:3000/api/appointments
+Content-Type: application/json
+
+{"patient_id":1,"doctor_id":1,"appointment_date":"2027-01-12","time_slot":"10:00","reason":"API phase test"}
+
+### Appointments: same doctor slot (expect 409)
+POST http://localhost:3000/api/appointments
+Content-Type: application/json
+
+{"patient_id":2,"doctor_id":1,"appointment_date":"2027-01-12","time_slot":"10:00","reason":"Conflict test"}
+
+### Appointments: past date (expect 400)
+POST http://localhost:3000/api/appointments
+Content-Type: application/json
+
+{"patient_id":1,"doctor_id":1,"appointment_date":"2020-01-01","time_slot":"10:00"}
+
+### Appointments: invalid slot (expect 400)
+POST http://localhost:3000/api/appointments
+Content-Type: application/json
+
+{"patient_id":1,"doctor_id":1,"appointment_date":"2027-01-12","time_slot":"10:15"}
+
+### Appointments: reschedule (expect 200)
+PUT http://localhost:3000/api/appointments/{{bookP3.response.body.$.appointment_id}}
+Content-Type: application/json
+
+{"appointment_date":"2027-01-12","time_slot":"10:30","reason":"Rescheduled phase test"}
+
+### Appointments: complete and create a bill (expect 200 with bill_id)
+PUT http://localhost:3000/api/appointments/{{bookP3.response.body.$.appointment_id}}/status
+Content-Type: application/json
+
+{"status":"Completed"}
+
+### Appointments: read completed row and bill_id
+GET http://localhost:3000/api/appointments/{{bookP3.response.body.$.appointment_id}}
+
+### Appointments: complete again (expect 409)
+PUT http://localhost:3000/api/appointments/{{bookP3.response.body.$.appointment_id}}/status
+Content-Type: application/json
+
+{"status":"Completed"}
+
+### Appointments: cancel a scheduled appointment (expect 200)
+# @name cancelP3
+POST http://localhost:3000/api/appointments
+Content-Type: application/json
+
+{"patient_id":2,"doctor_id":2,"appointment_date":"2027-01-13","time_slot":"11:00","reason":"Cancel phase test"}
+
+### Appointments: cancel the test appointment
+PUT http://localhost:3000/api/appointments/{{cancelP3.response.body.$.appointment_id}}/status
+Content-Type: application/json
+
+{"status":"Cancelled"}
+
+### Appointments: delete a test appointment
+DELETE http://localhost:3000/api/appointments/{{cancelP3.response.body.$.appointment_id}}
+
+### Prescriptions: list and filter
+GET http://localhost:3000/api/prescriptions?patient=an&from=2026-10-01&to=2026-11-30
+
+### Prescriptions: create for the completed P3 appointment (expect 201)
+# @name createP4Prescription
+POST http://localhost:3000/api/prescriptions
+Content-Type: application/json
+
+{"appointment_id":{{bookP3.response.body.$.appointment_id}},"diagnosis":"API phase test","items":[{"medicine_id":1,"quantity":2,"dosage":"1 tablet daily","days":2},{"medicine_id":2,"quantity":3,"dosage":"1 capsule daily","days":3}]}
+
+### Prescriptions: create duplicate for same appointment (expect 409)
+POST http://localhost:3000/api/prescriptions
+Content-Type: application/json
+
+{"appointment_id":{{bookP3.response.body.$.appointment_id}},"diagnosis":"Duplicate","items":[{"medicine_id":1,"quantity":1}]}
+
+### Prescriptions: create for Scheduled appointment (expect 409)
+POST http://localhost:3000/api/prescriptions
+Content-Type: application/json
+
+{"appointment_id":33,"diagnosis":"Not completed","items":[{"medicine_id":1,"quantity":1}]}
+
+### Prescriptions: update full item list
+PUT http://localhost:3000/api/prescriptions/{{createP4Prescription.response.body.$.prescription_id}}
+Content-Type: application/json
+
+{"diagnosis":"Updated API phase test","items":[{"medicine_id":1,"quantity":4,"dosage":"1 tablet twice daily","days":2},{"medicine_id":3,"quantity":2,"dosage":"1 tablet daily","days":2}]}
+
+### Prescriptions: add one item
+POST http://localhost:3000/api/prescriptions/{{createP4Prescription.response.body.$.prescription_id}}/items
+Content-Type: application/json
+
+{"medicine_id":4,"quantity":2,"dosage":"After meals","days":2}
+
+### Prescriptions: remove one item
+DELETE http://localhost:3000/api/prescriptions/{{createP4Prescription.response.body.$.prescription_id}}/items/4
+
+### Prescriptions: remove down to one item, then expect last-item removal to return 409
+DELETE http://localhost:3000/api/prescriptions/{{createP4Prescription.response.body.$.prescription_id}}/items/3
+
+### Prescriptions: last item removal (expect 409)
+DELETE http://localhost:3000/api/prescriptions/{{createP4Prescription.response.body.$.prescription_id}}/items/1
+
+### Prescriptions: delete (expect medicine_charge to return to 0)
+DELETE http://localhost:3000/api/prescriptions/{{createP4Prescription.response.body.$.prescription_id}}
+
+### Bills: list with combined filters
+GET http://localhost:3000/api/bills?payment_status=Pending&from=2026-10-01
+
+### Bills: single bill with items
+GET http://localhost:3000/api/bills/{{bookP3.response.body.$.bill_id}}
+
+### Bills: mark P3 bill as paid
+PUT http://localhost:3000/api/bills/{{bookP3.response.body.$.bill_id}}/pay
+Content-Type: application/json
+
+{"payment_mode":"UPI"}
+
+### Bills: pay again (expect 409)
+PUT http://localhost:3000/api/bills/{{bookP3.response.body.$.bill_id}}/pay
+Content-Type: application/json
+
+{"payment_mode":"UPI"}
+
+### P4 paid-prescription rule: create, complete, prescribe, pay, then add item (expect 409)
+# @name bookPaidP4
+POST http://localhost:3000/api/appointments
+Content-Type: application/json
+
+{"patient_id":2,"doctor_id":2,"appointment_date":"2027-01-14","time_slot":"11:00","reason":"Paid prescription rule"}
+
+### Complete second test appointment
+# @name completePaidP4
+PUT http://localhost:3000/api/appointments/{{bookPaidP4.response.body.$.appointment_id}}/status
+Content-Type: application/json
+
+{"status":"Completed"}
+
+### Create prescription for paid-rule test
+# @name createPaidP4Prescription
+POST http://localhost:3000/api/prescriptions
+Content-Type: application/json
+
+{"appointment_id":{{bookPaidP4.response.body.$.appointment_id}},"diagnosis":"Paid bill test","items":[{"medicine_id":5,"quantity":2}]}
+
+### Pay second test bill
+PUT http://localhost:3000/api/bills/{{completePaidP4.response.body.$.bill_id}}/pay
+Content-Type: application/json
+
+{"payment_mode":"Card"}
+
+### Adding a prescription item after bill payment is blocked (expect 409)
+POST http://localhost:3000/api/prescriptions/{{createPaidP4Prescription.response.body.$.prescription_id}}/items
+Content-Type: application/json
+
+{"medicine_id":6,"quantity":1}
+
+### Delete paid-rule test appointment and its cascaded records
+DELETE http://localhost:3000/api/appointments/{{bookPaidP4.response.body.$.appointment_id}}
+
+### Reports: appointment details
+GET http://localhost:3000/api/reports/appointment-details
+
+### Reports: appointment details with filters
+GET http://localhost:3000/api/reports/appointment-details?status=Completed&dept_id=1&from=2026-09-01&to=2026-11-30
+
+### Reports: department revenue
+GET http://localhost:3000/api/reports/department-revenue
+
+### Reports: department revenue with minimum
+GET http://localhost:3000/api/reports/department-revenue?min_revenue=5000
+
+### Reports: doctor workload
+GET http://localhost:3000/api/reports/doctor-workload
+
+### Reports: doctor workload filtered by department and date
+GET http://localhost:3000/api/reports/doctor-workload?dept_id=1&from=2026-10-01
+
+### Reports: monthly billing
+GET http://localhost:3000/api/reports/monthly-billing
+
+### Reports: monthly billing for Paid bills
+GET http://localhost:3000/api/reports/monthly-billing?payment_status=Paid
+
+### Reports: unpaid bills
+GET http://localhost:3000/api/reports/unpaid-bills
+
+### Reports: medicine usage
+GET http://localhost:3000/api/reports/medicine-usage
+
+### Reports: medicine usage with minimum quantity
+GET http://localhost:3000/api/reports/medicine-usage?min_quantity=20
+
+### Reports: patient summary
+GET http://localhost:3000/api/reports/patient-summary
+
+### Reports: female patient summary, limited to five
+GET http://localhost:3000/api/reports/patient-summary?gender=Female&limit=5
+
+### Reports: dashboard
+GET http://localhost:3000/api/reports/dashboard
+
+### Reports: unknown name (expect 404)
+GET http://localhost:3000/api/reports/nothing
